@@ -2,13 +2,21 @@
 <html lang="hi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#aee3ff">
+<meta name="description" content="कहानी महल — बच्चों की हिंदी/English कहानियाँ जो अपने आप पढ़कर सुनाती हैं, सवाल पूछती हैं और तारे देती हैं।">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="कहानी महल">
 <title>📖 कहानी महल — अपने आप पढ़ने वाली कहानियाँ</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { font-family:'Baloo 2', sans-serif; min-height:100vh; background:linear-gradient(180deg,#aee3ff 0%, #cdeeff 40%, #ffe9f4 100%); overflow-x:hidden; color:#4a2b5f; }
+  html { -webkit-text-size-adjust:100%; text-size-adjust:100%; }
+  body { font-family:'Baloo 2', sans-serif; min-height:100vh; min-height:100dvh; background:linear-gradient(180deg,#aee3ff 0%, #cdeeff 40%, #ffe9f4 100%); overflow-x:hidden; color:#4a2b5f; touch-action:manipulation; }
+  button, .opt, .book { touch-action:manipulation; user-select:none; -webkit-user-select:none; }
   .cloud { position:fixed; font-size:52px; opacity:.85; animation:floaty 8s ease-in-out infinite; pointer-events:none; z-index:0; }
   @keyframes floaty { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
   @keyframes pop { 0%{transform:scale(.6); opacity:0} 70%{transform:scale(1.06)} 100%{transform:scale(1); opacity:1} }
@@ -20,7 +28,7 @@
   @keyframes glowPulse { 0%,100%{box-shadow:0 0 0 rgba(255,180,107,0)} 50%{box-shadow:0 0 18px rgba(255,179,107,.8)} }
   @keyframes twinkle { 0%,100%{opacity:.6; transform:scale(.9)} 50%{opacity:1; transform:scale(1.15)} }
   @keyframes swim { 0%,100%{transform:translate(0,0) rotate(0)} 25%{transform:translate(18px,-8px)} 50%{transform:translate(34px,2px) rotate(2deg)} 75%{transform:translate(18px,8px)} }
-  .screen { display:none; position:relative; z-index:1; max-width:880px; margin:0 auto; padding:20px 16px 48px; }
+  .screen { display:none; position:relative; z-index:1; max-width:880px; margin:0 auto; padding:20px 16px calc(48px + env(safe-area-inset-bottom, 0px)); padding-left:calc(16px + env(safe-area-inset-left, 0px)); padding-right:calc(16px + env(safe-area-inset-right, 0px)); }
   .screen.active { display:block; animation:pop .35s ease; }
   header.hero { text-align:center; padding:24px 10px 8px; }
   header.hero .mascot { font-size:74px; display:inline-block; animation:bouncey 2.2s infinite; }
@@ -40,9 +48,13 @@
   .btn-round:hover { transform:scale(1.1); }
   .btn-ghost { border:none; font-family:inherit; font-weight:700; font-size:17px; background:#ffffffdd; color:#7b2d8b; border-radius:30px; padding:9px 24px; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.12); transition:transform .15s; }
   .btn-ghost:hover { transform:scale(1.06); }
+  .book:active { transform:scale(.97); }
+  .opt:active { transform:scale(.98); }
+  .btn-round:active { transform:scale(.92); }
+  .btn-ghost:active { transform:scale(.95); }
   .langOn { background:linear-gradient(135deg,#ff7fb6,#ff5fa2)!important; color:#fff!important; box-shadow:0 6px 14px rgba(255,95,162,.4)!important; }
   .btn-round.langOn { font-size:17px; }
-  .topbar h2 { flex:1; text-align:center; font-size:22px; color:#5d2b7a; }
+  .topbar h2 { flex:1; min-width:0; text-align:center; font-size:22px; color:#5d2b7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .progress { height:12px; background:#ffffffaa; border-radius:10px; overflow:hidden; margin-bottom:14px; }
   .progress i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#ff8fc7,#ffb36b); border-radius:10px; transition:width .6s; }
   .scene { position:relative; border-radius:28px; height:320px; overflow:hidden; border:5px solid #ffffff; box-shadow:0 10px 26px rgba(120,60,160,.2); }
@@ -124,7 +136,68 @@
   .result .row { display:flex; gap:14px; justify-content:center; margin-top:20px; flex-wrap:wrap; }
   .confetti { position:fixed; top:0; font-size:22px; z-index:50; pointer-events:none; animation:confettiFall linear forwards; }
   .muted-note { text-align:center; color:#9a7fb5; font-size:15px; margin-top:18px; }
-  @media (max-width:520px){ h1.logo{font-size:34px} .scene{height:240px} .scene .hero-emoji{font-size:82px} .story-text{font-size:20px} .story-card{padding:16px 18px} .opt{font-size:16px; padding:10px 14px} }
+  /* ---------- मोबाइल / टैबलेट ---------- */
+  @media (max-width:640px){
+    .topbar { gap:6px; }
+    .btn-round { width:40px; height:40px; font-size:19px; }
+    .btn-round.langOn { font-size:15px; }
+    .topbar h2 { font-size:17px; }
+    .progress { height:10px; margin-bottom:10px; }
+    .scene { height:230px; border-width:4px; border-radius:22px; }
+    .scene .hero-emoji { font-size:78px; }
+    .prop { transform:scale(.8); transform-origin:bottom center; }
+    .story-card { padding:14px 16px; margin-top:12px; border-radius:20px; }
+    .story-text { font-size:19px; line-height:1.7; }
+    .reading-tag { font-size:13px; padding:3px 12px; }
+    .auto-note { font-size:13px; }
+    .speech-hint { font-size:13px; padding:8px 12px; }
+    h1.logo { font-size:32px; }
+    header.hero { padding:18px 6px 4px; }
+    header.hero .mascot { font-size:56px; }
+    .tag { font-size:15px; }
+    .btn-ghost { font-size:15px; padding:8px 18px; }
+    .bookshelf { grid-template-columns:repeat(2, minmax(0,1fr)); gap:12px; margin-top:18px; }
+    .book { padding:12px 8px 10px; border-radius:20px; border-width:3px; }
+    .book .cover { font-size:40px; }
+    .book h3 { font-size:14px; line-height:1.3; }
+    .book p { font-size:11px; }
+    .book .stars { font-size:14px; letter-spacing:1px; }
+    .book .new-tag { font-size:10px; padding:1px 8px; }
+    .qcard { padding:16px; border-radius:20px; }
+    .qcard .q { font-size:18px; margin-bottom:12px; }
+    .opt { font-size:16px; padding:10px 12px; border-radius:14px; gap:10px; }
+    .opt .letter { width:28px; height:28px; font-size:14px; }
+    .feedback { font-size:20px; }
+    .timer { font-size:18px; padding:4px 14px; top:-15px; }
+    .quiz-head .big { font-size:40px; }
+    .quiz-head h2 { font-size:22px; }
+    .result { padding:24px 14px; }
+    .result .trophy { font-size:72px; }
+    .result h2 { font-size:26px; }
+    .result .score { font-size:32px; }
+    .result .starline { font-size:36px; }
+    .result .msg { font-size:17px; }
+    .result .row { gap:10px; }
+    .result .row .btn-round { width:auto; border-radius:40px; padding:0 16px; font-size:15px; height:44px; }
+    .muted-note { font-size:13px; }
+  }
+  @media (max-width:380px){
+    .btn-round { width:36px; height:36px; font-size:17px; }
+    .topbar h2 { font-size:15px; }
+    .scene { height:200px; }
+    .scene .hero-emoji { font-size:66px; }
+    .bookshelf { gap:10px; }
+    .book .cover { font-size:34px; }
+    .book h3 { font-size:13px; }
+    .story-text { font-size:18px; }
+    .opt { font-size:15px; }
+    .timer { font-size:16px; }
+  }
+  @media (max-height:480px) and (orientation:landscape){
+    .scene { height:170px; }
+    .scene .hero-emoji { font-size:64px; }
+    .story-text { font-size:17px; }
+  }
 </style>
 </head>
 <body>
