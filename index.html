@@ -218,6 +218,7 @@
       </div>
     </header>
     <div class="bookshelf" id="bookshelf"></div>
+    <p class="muted-note" id="shelfNote" style="display:none;"></p>
     <p class="muted-note" id="homeNote">किसी किताब पर टैप करो — कहानी अपने-आप पढ़कर सुनाने लगेगी! 👇</p>
   </div>
 
@@ -237,6 +238,9 @@
     </div>
     <div class="speech-hint" id="speechHint">🔔 आवाज़ नहीं आई? <b>🔁 बटन दबाकर दोबारा सुनो</b>, या Edge/क्रोम में खोलो। पहला टैप करने के बाद ही ब्राउज़र बोलने देता है!</div>
     <div class="auto-note" id="aNote">🌟 पेज अपने आप पलट रहे हैं — बस सुनो और देखो!</div>
+    <div class="auto-note" id="manualRow" style="display:none; margin-top:12px;">
+      <button class="btn-ghost" onclick="manualNext()">➡️ अगला पेज</button>
+    </div>
   </div>
 
   <div id="quiz" class="screen">
@@ -1659,6 +1663,12 @@ function setLang(lang){
   LANG = lang;
   applyLang();
   if($("reader").classList.contains("active")){
+    // English चुना पर इस कहानी का अंग्रेज़ी संस्करण नहीं है — अंग्रेज़ी अलमारी पर लौटो
+    if(LANG === "en" && !EN_DATA[STORIES[curStory].id]){
+      goHome();
+      speakAll([{t:"The English version of this story is coming soon. Here are the stories that are fully in English."}]);
+      return;
+    }
     // कहानी खुली है — उसी भाषा में यहीं से आगे सुनाओ
     narrating = true;
     const token = ++narrationToken;
@@ -1853,7 +1863,7 @@ function quizOf(st, i){
 }
 
 let curStory = 0, curPage = 0, qScore = 0;
-let endList = [], eIdx = 0, midPlan = [], narrating = false, muted = false, narrationToken = 0;
+let endList = [], eIdx = 0, midPlan = [], narrating = false, muted = false, narrationToken = 0, speechBroken = false;
 const $ = id => document.getElementById(id);
 
 let audioCtx;
@@ -1934,7 +1944,7 @@ function speakAll(items, cb){
         else if(!en && hiVoice) u.voice = hiVoice;
         liveUtterances.push(u); if(liveUtterances.length > 15) liveUtterances.shift();
         u.onstart = () => {
-          started = true; speechStartedOnce = true; stillCount = 0;
+          started = true; speechStartedOnce = true; stillCount = 0; speechBroken = false;
           $("speechHint").classList.remove("show");
           if(q.start) try{ q.start(); }catch(e){}
         };
@@ -1942,8 +1952,8 @@ function speakAll(items, cb){
         u.onend = done; u.onerror = done;
         speechSynthesis.speak(u);
       });
-      // शुरू ही नहीं हुई (आवाज़ उपलब्ध नहीं) — संकेत दिखाओ और फिर भी आगे बढ़ो
-      setTimeout(()=>{ if(!started && session === speakSession){ $("speechHint").classList.add("show"); finish(); } }, 5000);
+      // शुरू ही नहीं हुई (आवाज़ उपलब्ध नहीं) — संकेत दिखाओ और हाथ से पढ़ने का तरीका अपनाओ
+      setTimeout(()=>{ if(!started && session === speakSession){ speechBroken = true; $("speechHint").classList.add("show"); finish(); } }, 5000);
       watch = setInterval(()=>{
         try{
           if(speechSynthesis.paused){ speechSynthesis.resume(); return; }
@@ -1992,17 +2002,28 @@ function goHome(){
 }
 
 function renderShelf(){
-  $("bookshelf").innerHTML = STORIES.map((s,i)=>{
+  // English मोड में सिर्फ़ वही किताबें जिनका पूरा अंग्रेज़ी संस्करण तैयार है
+  const list = STORIES.map((s,i)=>({s,i})).filter(({s}) => LANG !== "en" || !!EN_DATA[s.id]);
+  $("bookshelf").innerHTML = list.map(({s,i})=>{
     const b = bestStars(s.id);
     return `<div class="book" style="background:${s.color}" onclick="openStory(${i})">
       ${b===3?'<div class="badge">👑</div>':''}
-      ${s.isNew?'<div class="new-tag">नई ✨</div>':''}
+      ${s.isNew?'<div class="new-tag">${L("नई ✨","new ✨")}</div>':''}
       <div class="cover">${s.cover}</div>
       <h3>${storyTitle(s)}</h3>
       <p>${s.pages.length} ${L("पेज","pages")} • ${s.quiz.length} ${L("सवाल","questions")}</p>
       <div class="stars">${"⭐".repeat(b)}${"☆".repeat(3-b)}</div>
     </div>`;
   }).join("");
+  const note = $("shelfNote");
+  if(note){
+    if(LANG === "en"){
+      note.style.display = "block";
+      note.textContent = "These " + list.length + " stories are fully in English. 26 more stories are ready in Hindi — tap हिंदी to read them. More English stories are coming soon!";
+    } else {
+      note.style.display = "none";
+    }
+  }
 }
 
 const ANIM_CLASS = { b:"cast-b", h:"cast-h", r:"cast-r", w:"cast-w", t:"cast-t", s:"cast-s" };
@@ -2133,7 +2154,7 @@ function renderScene(st, pi){
     html += `<div class="deco" style="left:92%; top:74%; font-size:32px; animation-delay:1.3s;">🌻</div>`;
   }
   html += `<div class="hero-emoji ${p.anim||'anim-bounce'}">${p.hero}</div>`;
-  html += `<div class="pageno">पेज ${pi+1} / ${st.pages.length}</div>`;
+  html += `<div class="pageno">${L("पेज ","Page ")}${pi+1} / ${st.pages.length}</div>`;
   scene.innerHTML = html;
   $("rText").textContent = p.text;
   const card = $("rCard");
@@ -2151,12 +2172,21 @@ function shuffle(arr){
 }
 function openStory(i){
   curStory = i; curPage = 0; qScore = 0;
-  // सवालों का क्रम हर बार नया; उनमें से 1-2 बीच में, बाकी आख़िर में
-  const all = shuffle(STORIES[i].quiz.map((_,k)=>k));
+  // बीच के सवाल सिर्फ़ उस हिस्से से जो अब तक पढ़ा गया है (सवाल कहानी के क्रम में लिखे हैं)
+  const totalQ = STORIES[i].quiz.length;
   const midCount = 1 + Math.floor(Math.random()*2); // एक या दो
-  const midPages = shuffle([3,6]).slice(0, midCount); // किन पेजों के बाद (पेज 4 और/या 7)
-  midPlan = midPages.map((pg,k)=>({page:pg, q:all[k]}));
-  endList = all.slice(midCount); // बाकी सारे सवाल आख़िर में
+  const midPages = shuffle([3,6]).slice(0, midCount); // पेज 4 और/या 7 के बाद
+  const used = new Set();
+  midPlan = midPages.map(pg=>{
+    // पढ़े हुए पेजों के अनुपात में सवाल चुनो
+    const maxIdx = Math.min(totalQ - 1, Math.max(2, Math.floor(((pg + 1) / STORIES[i].pages.length) * totalQ) - 1));
+    const pool = [];
+    for(let k = 0; k <= maxIdx; k++) if(!used.has(k)) pool.push(k);
+    const q = pool.length ? pool[Math.floor(Math.random()*pool.length)] : 0;
+    used.add(q);
+    return {page: pg, q};
+  });
+  endList = shuffle([...Array(totalQ).keys()].filter(k=>!used.has(k))); // बाकी सारे सवाल आख़िर में
   eIdx = 0;
   $("rTitle").textContent = storyTitle(STORIES[i]);
   renderScene(STORIES[i], 0);
@@ -2191,10 +2221,27 @@ const KATHA = {
   hi:["और आगे…","फिर क्या हुआ? सुनो…","और फिर…","अब ध्यान से सुनो…","आगे की कहानी और मज़ेदार…"],
   en:["And then…","What happened next? Listen…","And so…","Now listen carefully…","The story gets more fun…"]
 };
+let manualToken = null;
+function showManualNext(token){
+  manualToken = token;
+  const row = $("manualRow");
+  if(!row) return;
+  row.style.display = "block";
+  const btn = row.querySelector("button");
+  if(btn) btn.textContent = L("➡️ अगला पेज","➡️ Next page");
+}
+function manualNext(){
+  $("manualRow").style.display = "none";
+  const token = manualToken;
+  if(!narrating || token !== narrationToken) return;
+  if(curPage < STORIES[curStory].pages.length - 1){ curPage++; narratePage(token); }
+  else startEndQuiz(token);
+}
 function narratePage(token){
   if(!narrating || token !== narrationToken) return;
   const st = STORIES[curStory];
   renderScene(st, curPage);
+  if(speechBroken){ showManualNext(token); return; } // आवाज़ नहीं — हाथ से पढ़ो
   const items = [];
   if(curPage > 0) items.push({t: KATHA[LANG][(curPage-1) % KATHA[LANG].length]});
   items.push({t: pageText(st, curPage),
@@ -2204,6 +2251,7 @@ function narratePage(token){
 }
 function afterPage(token){
   if(!narrating || token !== narrationToken) return;
+  if(speechBroken){ showManualNext(token); return; }
   // बीच-बीच में 1-2 सवाल, बाकी कहानी बहती रहती है
   const idx = midPlan.findIndex(m => m.page === curPage);
   if(idx >= 0){
@@ -2236,7 +2284,7 @@ function askQuestion(qi, mode, token){
     end:()=>{ const el = $("opt"+i); if(el) el.classList.remove("speaking"); }
   }));
   seq.push({t:L("अब सोचो और जवाब चुनो!","Now think and choose the answer!")});
-  speakAll(seq, ()=>{
+  const unlockOptions = ()=>{
     const all = document.querySelectorAll("#qOpts .opt");
     all.forEach(b=>{ b.disabled = false; b.classList.add("unlocked"); });
     $("qFeedback").innerHTML = L("👇 अब जवाब चुनो — आपके पास 10 सेकंड हैं!","👇 Now choose the answer — you have 10 seconds!");
@@ -2251,7 +2299,9 @@ function askQuestion(qi, mode, token){
       if(pickOpt._time <= 0){ clearInterval(pickOpt._tint); autoReveal(); }
       else beep(pickOpt._time <= 3 ? 440 : 660, .09, "triangle", .1);
     }, 1000);
-  });
+  };
+  if(speechBroken) unlockOptions();          // आवाज़ नहीं — सीधे जवाब दो
+  else speakAll(seq, unlockOptions);
   pickOpt._mode = mode; pickOpt._qi = qi; pickOpt._token = token;
 }
 function updateTimer(){
@@ -2292,7 +2342,8 @@ function pickOpt(i){
   }
   $("qTimer").classList.remove("urgent");
   // तारीफ़/फीडबैक पूरी-पूरी बोली जाएगी — खत्म होने के बाद ही अगला सवाल
-  speakAll([{t:praise.replace(/[^\u0900-\u097F a-zA-Z!,.]/g,"")}], answerDone);
+  if(speechBroken) setTimeout(answerDone, 1200); // आवाज़ नहीं — सीधे आगे
+  else speakAll([{t:praise.replace(/[^\u0900-\u097F a-zA-Z!,.]/g,"")}], answerDone);
 }
 function autoReveal(){
   // 10 सेकंड में जवाब नहीं चुना — ऐप खुद सही जवाब बताता है
@@ -2301,7 +2352,8 @@ function autoReveal(){
   opts[pickOpt._ans].classList.add("correct");
   $("qFeedback").innerHTML = L("⏰ समय पूरा! सही जवाब चमक रहा है।","⏰ Time's up! The right answer is glowing.");
   sndNo();
-  speakAll([{t:L("समय पूरा हो गया! कोई बात नहीं, सही जवाब चमक रहा है।","Time is up! No worries, the right answer is glowing.")}], answerDone);
+  if(speechBroken) setTimeout(answerDone, 1200);
+  else speakAll([{t:L("समय पूरा हो गया! कोई बात नहीं, सही जवाब चमक रहा है।","Time is up! No worries, the right answer is glowing.")}], answerDone);
 }
 function startEndQuiz(token){
   narrating = true;
